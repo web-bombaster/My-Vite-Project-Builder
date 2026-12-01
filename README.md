@@ -24,13 +24,19 @@
 - ✔ Автосборка всех страниц из одного `index.pug` через `pageType`
 - ✔ SCSS/Sass и последняя версия `sass`
 - ✔ Autoprefixer и PostCSS через пайплайн Vite
-- ✔ Sourcemaps в dev
+- ✔ Sourcemaps в dev (CSS и JS)
 - ✔ Минификация CSS средствами Vite (Lightning CSS)
 - ✔ Группировка одинаковых media queries
+- ✔ Единый browserslist для autoprefixer, postcss-preset-env и Lightning CSS
 - ✔ Текстовая склейка JS-инклюдов и минификация через terser
-- ✔ Автоматическая конвертация картинок в WebP с хешем в имени
-- ✔ Подмена путей к картинкам в HTML и CSS по манифесту
-- ✔ SVG-спрайт из отдельных иконок
+- ✔ Content-hash для CSS, JS, шрифтов, спрайта и картинок
+- ✔ Единый `rev-manifest.json` для всех хешированных ассетов
+- ✔ Автоматическая конвертация картинок в WebP с кешем перекодирования
+- ✔ Автоматические `width`/`height`, `loading="lazy"`, `decoding="async"` у `<img>`
+- ✔ `<link rel="preload">` для критичных начертаний шрифтов
+- ✔ Минификация HTML
+- ✔ gzip/brotli рядом с текстовыми ассетами
+- ✔ SVG-спрайт из отдельных иконок на актуальном svgo
 - ✔ Автогенерация `@font-face` по файлам шрифтов
 - ✔ Копирование сторонних библиотек
 
@@ -77,6 +83,8 @@ npm run clean -- --project=ivolga
 | `--port=3000` | порт dev-сервера |
 | `--host` | слушать на `0.0.0.0` |
 | `--root=<папка>` | папка с проектами; по умолчанию — родитель папки `vite` |
+| `--no-precompress` | не создавать `.gz`/`.br` в `dist` |
+| `--no-minify-html` | не минифицировать HTML |
 
 Пример с другим корнем:
 
@@ -198,15 +206,22 @@ title= title
 
 - Запускается Vite dev-сервер, по умолчанию на `http://localhost:3000`.
 - Файлы раздаются из `src/`; `dist/` не создаётся и не изменяется.
-- Pug компилируется на лету при запросе страницы.
-- CSS собирается через Vite `preprocessCSS`: Sass + PostCSS (autoprefixer,
-  группировка media queries) + sourcemap.
-- JS-инклюды склеиваются на лету.
+- Pug компилируется на лету при запросе страницы. В dev включён
+  `compileDebug`, поэтому ошибки содержат номер строки.
+- CSS собирается через Vite `preprocessCSS`: Sass + PostCSS
+  (postcss-preset-env, autoprefixer, группировка media queries) + sourcemap.
+- JS-инклюды склеиваются на лету. Для `common.min.js` и `scripts.min.js`
+  отдаются source maps, поэтому стектрейсы указывают на конкретные
+  `src/js/**/*.js`, а не на общий склеенный файл.
 - Картинки, шрифты и библиотеки раздаются из `src/`.
-- SVG-спрайт генерируется и раздаётся по тому же пути, что и в prod.
+- SVG-спрайт генерируется и раздаётся как
+  `assets/icons/symbol/sprite.svg`.
 - Работает watch. Изменения Sass и шрифтов обновляют CSS без перезагрузки
   страницы (CSS HMR). Изменения Pug, JS, библиотек, иконок и картинок
   вызывают полную перезагрузку.
+- Ошибки Pug/JS/CSS/спрайта показываются overlay'ем Vite (при HMR) или
+  отдельной страницей ошибки с номером строки (при первом запросе), а не
+  только в консоли сервера.
 - При изменении шрифтов автоматически обновляется `src/sass/base/_fonts.scss`,
   при изменении иконок — SVG-спрайт.
 - URL в разметке остаются обычными: `css/main.min.css`, `js/scripts.min.js`,
@@ -219,12 +234,17 @@ title= title
 - Порядок сборки:
   1. очистка `dist`;
   2. генерация `@font-face` (`src/sass/base/_fonts.scss`);
-  3. SVG-спрайт, шрифты, библиотеки;
-  4. картинки: WebP + хеш + манифест;
-  5. CSS: Sass → Vite PostCSS (autoprefixer, группировка media queries) →
-     минификация Lightning CSS;
-  6. JS: склейка include-файлов → terser;
-  7. HTML: Pug для всех страниц + подмена путей к WebP/хешам.
+  3. SVG-спрайт (svgo) + шрифты + библиотеки;
+  4. картинки: WebP + хеш + манифест + размеры (с кешем и параллельной
+     обработкой);
+  5. CSS: Sass → Vite PostCSS (postcss-preset-env + autoprefixer +
+     группировка media queries) → минификация Lightning CSS →
+     подмена путей и content-hash;
+  6. JS: склейка include-файлов → terser → подмена путей и content-hash;
+  7. HTML: Pug для всех страниц + подмена путей к WebP/хешам +
+     `width`/`height`/`loading`/`decoding` + preload шрифтов + минификация;
+  8. `rev/rev-manifest.json` со всеми хешированными ассетами;
+  9. `.gz` и `.br` рядом с текстовыми файлами.
 - Sourcemaps в prod не создаются.
 - После сборки всё содержимое `dist` готово к выкладке.
 
@@ -232,21 +252,30 @@ title= title
 
 - Исходник: `src/sass/main.scss`. Партиалы подключаются через `@use`.
 - Sass компилируется актуальной установленной версией `sass` (в проекте
-  сейчас 1.108.2).
+  сейчас 1.108.2). Опции Sass вынесены в `scssOptions` в
+  `vite/lib/config.mjs` и используются одинаково в dev и prod.
 - В dev CSS собирается через Vite (`preprocessCSS`), поэтому работает
   SCSS-sourcemap.
 - В prod CSS проходит через Vite build: PostCSS + минификация Lightning CSS.
-- Autoprefixer и группировка медиазапросов настроены в `vite/lib/vite-css.mjs`
-  и работают внутри `css.postcss` Vite.
+- `postcss-preset-env` и autoprefixer настроены в `vite/lib/vite-css.mjs`
+  и работают внутри `css.postcss` Vite. Autoprefixer запускается внутри
+  `postcss-preset-env` с общим browserslist.
+- Единственный источник browserslist — поле `browserslist` в
+  `vite/package.json`. Из него же вычисляется `build.cssTarget` для
+  Lightning CSS, поэтому PostCSS и минификатор работают по одному списку
+  браузеров.
 - Встроенной группировки медиазапросов у Vite нет, поэтому используется
   PostCSS-плагин `postcss-sort-media-queries`. Он объединяет одинаковые
   медиазапросы и сохраняет их исходный порядок.
-- `build.cssTarget` задан консервативно (`chrome100`, `firefox100`,
-  `safari15`, `edge100`): Lightning CSS не переводит `max-width` в
-  современный синтаксис `width<=...` и сохраняет нужные префиксы.
+- Lightning CSS может переводить `max-width` в современный синтаксис
+  `width<=...`, если это поддерживают браузеры из browserslist. Для текущего
+  списка (`last 2 versions`, `> 0.5%`, `not dead`, `not IE 11`) это
+  безопасно.
 - CSS может быть оптимизирован минификатором: объединение одинаковых правил,
   замена длинных записей короткими, удаление устаревших префиксов. Это
   нормально и не меняет результат отображения.
+- В prod файл называется `css/main.<hash>.min.css`; ссылка в HTML
+  подменяется автоматически по манифесту.
 
 ## JS
 
@@ -267,20 +296,28 @@ title= title
   а не старый файл из `dist`.
 - В dev включённые файлы не минифицируются.
 - В prod результат минифицируется terser.
-- Выходные файлы:
-  - `dist/js/common.min.js`
-  - `dist/js/scripts.min.js`
-- В разметке обычно подключается `js/scripts.min.js`.
+- Выходные файлы (логические имена; в prod к ним добавляется хеш):
+  - `js/common.min.js` → `dist/js/common.<hash>.min.js`
+  - `js/scripts.min.js` → `dist/js/scripts.<hash>.min.js`
+- В разметке по-прежнему подключается `js/scripts.min.js`: ссылка в HTML
+  подменяется на хешированную автоматически.
+- Служебный `src/libs/libs-includ.js` не копируется в `dist/libs/`.
 
 ## Изображения
 
 - Исходники: `src/assets/images/`.
 - В dev раздаются как есть.
 - В prod:
-  - `jpg`, `jpeg`, `png` конвертируются в `webp` с качеством 80;
+  - `jpg`, `jpeg`, `png` конвертируются в `webp` с качеством 80
+    (`config.images.quality`);
+  - результат перекодирования кешируется в
+    `vite/.cache/<project>/images` по содержимому исходника, качеству и
+    версии sharp; повторная сборка не перекодирует неизменившиеся файлы;
+  - картинки обрабатываются параллельно (`config.images.concurrency`);
   - к имени добавляется md5-хеш (10 символов), например
     `hero-a8c365f96b.webp`;
-  - создаётся `dist/rev/rev-manifest.json`;
+  - размеры картинок попадают в манифест и используются для автоматических
+    `width`/`height` в HTML;
   - пути в HTML и CSS заменяются на хешированные WebP-файлы.
 - В Pug и Sass указывайте обычные исходные пути:
 
@@ -296,6 +333,25 @@ img(src="assets/images/hero.jpg", alt="")
 
 В prod оба пути будут заменены на `assets/images/hero-<hash>.webp`.
 
+### Автоматические атрибуты `<img>`
+
+В prod сборщик сам добавляет к `<img>`, если их ещё нет:
+
+- `width` и `height` — из реальных размеров картинки (борьба с CLS);
+- `loading="lazy"`;
+- `decoding="async"`.
+
+Отключить ленивую загрузку для конкретной картинки можно двумя способами:
+
+```pug
+img(src="assets/images/hero.jpg", alt="", fetchpriority="high")
+img(src="assets/images/hero.jpg", alt="", data-no-lazy)
+```
+
+Картинки с `fetchpriority="high"` не получают `loading="lazy"` — это удобно
+для hero/LCP-изображений. `width`/`height` и `decoding="async"` при этом
+остаются.
+
 **Важно:** не используйте одинаковые имена для разных форматов в
 `src/assets/images/`. Например, `hero.jpg` и `hero.webp` одновременно дадут
 один ключ `assets/images/hero.webp` в манифесте и конфликт.
@@ -303,15 +359,21 @@ img(src="assets/images/hero.jpg", alt="")
 ## SVG-спрайт
 
 - Иконки складываются в `src/assets/icons/`.
-- Из них собирается символьный спрайт
-  `dist/assets/icons/symbol/sprite.svg`.
-- В dev спрайт генерируется и раздаётся по тому же адресу.
+- Из них собирается символьный спрайт. В dev он отдаётся как
+  `assets/icons/symbol/sprite.svg`, в prod — с хешем:
+  `assets/icons/symbol/sprite.<hash>.svg`.
+- Для оптимизации используется актуальный `svgo`. Ошибки разбора SVG и
+  дубли `id` не проглатываются: сборка падает с понятным сообщением.
+- `id` внутри иконок автоматически изолируются, чтобы `<defs>`/`<clipPath>`
+  разных иконок не конфликтовали.
 - Если добавили `basket.svg`, в Pug используйте:
 
 ```pug
 svg.icon
 	use(href="assets/icons/symbol/sprite.svg#basket")
 ```
+
+В prod путь в `href` будет заменён на хешированный автоматически.
 
 ## Шрифты
 
@@ -323,12 +385,20 @@ svg.icon
 - Поддерживаются `Thin`, `ExtraLight`, `Light`, `Regular`, `Medium`,
   `SemiBold`, `Bold`, `ExtraBold`, `Black`, а также `Italic`.
 - Файл `_fonts.scss` генерируется сборкой — не редактируйте его вручную.
-- В prod копируются только `woff2`-файлы.
+  Если все шрифты удалили, сгенерированный партиал очищается.
+- В prod копируются только `woff2`-файлы, к имени добавляется content-hash.
+- Для начертаний из `config.fonts.preloadWeights` (по умолчанию `[400]`)
+  в `<head>` каждой страницы автоматически добавляется
+  `<link rel="preload" ... as="font" type="font/woff2" crossorigin>`.
+  Список начертаний настраивается в `vite/lib/config.mjs`.
 
 ## Библиотеки
 
 - Сторонние библиотеки лежат в `src/libs/`.
-- В prod папка целиком копируется в `dist/libs/`.
+- В prod папка целиком копируется в `dist/libs/`, кроме служебного
+  `libs-includ.js`.
+- Файлы библиотек не хешируются: внутри них могут быть относительные ссылки
+  на соседние файлы, и переименование их бы сломало.
 - В dev файлы раздаются по адресам `/libs/...`.
 - В разметке подключайте их обычными тегами:
 
@@ -345,21 +415,31 @@ script(src="libs/swiper/swiper-bundle.min.js")
 ```text
 dist/
 ├─ index.html
+├─ index.html.gz
+├─ index.html.br
 ├─ price.html
 ├─ css/
-│   └─ main.min.css
+│   └─ main.<hash>.min.css (+ .gz/.br)
 ├─ js/
-│   ├─ common.min.js
-│   └─ scripts.min.js
+│   ├─ common.<hash>.min.js (+ .gz/.br)
+│   └─ scripts.<hash>.min.js (+ .gz/.br)
 ├─ assets/
 │   ├─ fonts/
+│   │   └─ OpenSans-Regular.<hash>.woff2
 │   ├─ icons/
-│   │   └─ symbol/sprite.svg
+│   │   └─ symbol/sprite.<hash>.svg (+ .gz/.br)
 │   └─ images/
+│       └─ hero-<hash>.webp
 ├─ libs/
 └─ rev/
-    └─ rev-manifest.json
+    └─ rev-manifest.json (+ .gz/.br)
 ```
+
+Имена с `<hash>` — итоговые. В исходниках проекта по-прежнему используются
+логические имена (`css/main.min.css`, `js/scripts.min.js`,
+`assets/icons/symbol/sprite.svg`), а ссылки в HTML и CSS подменяются по
+`rev/rev-manifest.json` автоматически. Для интеграции с CMS используйте
+этот манифест.
 
 ## Рекомендуемая структура проекта
 
@@ -374,7 +454,7 @@ dist/
 │   │   ├─ myscripts/  ← отдельные скрипты
 │   │   └─ common.js   ← подключает скрипты через // include
 │   ├─ libs/
-│   │   └─ libs-includ.js  ← подключает библиотечные скрипты
+│   │   └─ libs-includ.js  ← подключает библиотечные скрипты, если из надо склеить в один файл со своими скриптами
 │   ├─ pug/
 │   │   ├─ blocks/      ← самостоятельные блоки страниц (header, hero, footer…)
 │   │   ├─ components/  ← переиспользуемые компоненты (button, badge, burger…)
@@ -417,28 +497,31 @@ dist/
 vite/
 ├─ build.mjs        ← CLI: dev / prod / clean
 ├─ lib/
-│   ├─ config.mjs   ← пути, имена файлов, pageNames
-│   ├─ dev.mjs      ← dev-сервер, раздача CSS/JS/ассетов, watch
+│   ├─ config.mjs   ← пути, имена файлов, pageNames, browserslist, Sass
+│   ├─ dev.mjs      ← dev-сервер, раздача CSS/JS/ассетов, watch, overlay
 │   ├─ prod.mjs     ← production-пайплайн
 │   ├─ pages.mjs    ← поиск pageType и компиляция Pug
 │   ├─ css.mjs      ← Sass и обработка URL в CSS
-│   ├─ vite-css.mjs ← PostCSS-настройки Vite (autoprefixer, media queries)
-│   ├─ js.mjs       ← склейка include-скриптов и terser
-│   ├─ images.mjs   ← WebP, хеши, манифест, подмена путей
-│   ├─ sprite.mjs   ← SVG-спрайт
-│   ├─ fonts.mjs    ← генерация @font-face
-│   └─ utils.mjs    ← вспомогательные функции
+│   ├─ vite-css.mjs ← PostCSS-настройки Vite (preset-env, media queries)
+│   ├─ html.mjs     ← минификация HTML, preload шрифтов, атрибуты <img>
+│   ├─ js.mjs       ← склейка include-скриптов, terser, dev source maps
+│   ├─ images.mjs   ← WebP, кеш, хеши, манифест, подмена путей, размеры
+│   ├─ sprite.mjs   ← SVG-спрайт на svgo
+│   ├─ fonts.mjs    ← генерация @font-face и список шрифтов
+│   └─ utils.mjs    ← хеши, параллельная обработка, precompress
 ├─ package.json
 └─ README.md
 ```
 
 - В dev Vite-сервер используется как основа: к нему добавлены обработчики
   страниц, CSS, JS, библиотек, картинок и спрайта. Для live-reload и
-  CSS HMR используется штатный клиент Vite.
+  CSS HMR используется штатный клиент Vite. Ошибки Pug/JS/CSS/спрайта
+  показываются в overlay Vite.
 - В prod запускается Vite build: он собирает CSS через PostCSS и Lightning CSS.
-  Pug, include-скрипты, WebP, хеши и SVG-спрайт выполняются отдельными
-  шагами сборщика.
+  Pug, include-скрипты, WebP, хеши, SVG-спрайт, HTML-оптимизация и
+  precompress выполняются отдельными шагами сборщика.
 - Служебный кеш сборщика хранится в `vite/.cache/` и не попадает в проекты.
+  Кеш изображений можно безопасно удалить: он пересоберётся.
 - В проекте не требуется `package.json`, `vite.config.*` или другие файлы
   сборки.
 
@@ -452,17 +535,47 @@ vite/
   CSS-модулей на каждый блок нет; при необходимости стили можно разбить
   на несколько CSS-входов, но это изменит структуру проекта.
 - Для Pug, JS, иконок и картинок HMR-границ нет: эти изменения вызывают
-  полную перезагрузку страницы.
+  полную перезагрузку страницы. Ошибки Pug/JS/CSS/спрайта при этом
+  показываются overlay'ем Vite или страницей ошибки с номером строки.
 - В исходники проекта сборка пишет только `src/sass/base/_fonts.scss`
   (и только когда меняется набор шрифтов). Это сгенерированный файл.
 - Все страницы собираются в корень `dist`. Пути в разметке
   (`css/...`, `js/...`, `libs/...`, `assets/...`) рассчитаны на страницы
   в корне.
+- В prod у CSS, JS, шрифтов, спрайта и картинок в имени появляется хеш.
+  В исходниках проекта ничего менять не нужно: ссылки в HTML/CSS
+  подменяются по `rev/rev-manifest.json`. Если CMS или деплой-скрипт
+  обращается к фиксированным путям вроде `dist/css/main.min.css`,
+  используйте манифест.
+- `--no-precompress` отключает создание `.gz`/`.br`, если они не нужны.
+  Сами ассеты при этом не меняются.
+- `--no-minify-html` отключает минификацию HTML — удобно для отладки.
+- Для `loading="lazy"` есть исключения: `fetchpriority="high"` и
+  `data-no-lazy`. Hero/LCP-картинкам лучше ставить `fetchpriority="high"`.
 - `//- include` в JS — обычный комментарий, он не склеивает файлы.
 - Не используйте ES-модули (`import`/`export`) в склеиваемых скриптах:
   это обычная текстовая сборка, а не бандлинг модулей.
-- Если меняете имена выходных файлов (`css/main.min.css`, `js/scripts.min.js`),
-  обновите их в `vite/lib/config.mjs` и в разметке проекта.
+- Если меняете логические имена выходных файлов (`css/main.min.css`,
+  `js/scripts.min.js`), обновите их в `vite/lib/config.mjs` и в разметке
+  проекта. Хешированное имя генерируется автоматически.
 - CSS в prod может отличаться от dev не только минификацией, но и
-  оптимизациями Lightning CSS (объединение правил, короткие записи).
-  Это ожидаемое поведение.
+  оптимизациями Lightning CSS (объединение правил, короткие записи,
+  range-синтаксис media queries). Это ожидаемое поведение.
+
+## Кэширование на сервере
+
+Так как имена CSS/JS/шрифтов/спрайта/картинок содержат content-hash,
+для них можно выставлять долгий immutable-кеш. HTML — нет.
+
+Рекомендуемая схема:
+
+```text
+index.html, *.html          Cache-Control: no-cache
+css/*, js/*, assets/*       Cache-Control: public, max-age=31536000, immutable
+rev/rev-manifest.json       Cache-Control: no-cache
+```
+
+Для `.br`/`.gz` включите на сервере согласование с `Content-Encoding:
+br`/`gzip` (например, `brotli_static` в nginx или `gzip_static`).
+Если сервер не умеет отдавать precompressed-файлы, их можно не
+генерировать: `--no-precompress`.

@@ -30,9 +30,11 @@ if (hasFlag('help') || hasFlag('h')) {
   node build.mjs --project=<имя-папки-проекта> --clean    # очистить dist
 
 Опции:
-  --port=3000   порт dev-сервера (по умолчанию 3000)
-  --host        слушать на 0.0.0.0
-  --root=<dir>  папка с проектами (по умолчанию — родитель этой сборки)
+  --port=3000        порт dev-сервера (по умолчанию 3000)
+  --host             слушать на 0.0.0.0
+  --root=<dir>       папка с проектами (по умолчанию — родитель этой сборки)
+  --no-precompress   не создавать .gz/.br рядом с ассетами
+  --no-minify-html   не минифицировать HTML
 `);
 	process.exit(0);
 }
@@ -49,7 +51,10 @@ try {
 	if (hasFlag('clean') && !hasFlag('prod')) {
 		await clean(project);
 	} else if (hasFlag('prod')) {
-		await runProdBuild(project);
+		await runProdBuild(project, {
+			precompress: !hasFlag('no-precompress'),
+			minifyHtml: !hasFlag('no-minify-html')
+		});
 	} else {
 		const port = Number(getOption('port')) || 3000;
 		await runDev(project, { port, host: hasFlag('host') });
