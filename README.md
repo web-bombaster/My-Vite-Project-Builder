@@ -84,6 +84,7 @@ npm run clean -- --project=ivolga
 | `--host` | слушать на `0.0.0.0` |
 | `--root=<папка>` | папка с проектами; по умолчанию — родитель папки `vite` |
 | `--no-precompress` | не создавать `.gz`/`.br` в `dist` |
+| `--no-webp` | не конвертировать jpg/png в WebP |
 | `--no-minify-html` | не минифицировать HTML |
 
 Пример с другим корнем:
@@ -579,3 +580,30 @@ rev/rev-manifest.json       Cache-Control: no-cache
 br`/`gzip` (например, `brotli_static` в nginx или `gzip_static`).
 Если сервер не умеет отдавать precompressed-файлы, их можно не
 генерировать: `--no-precompress`.
+
+## Вёрстка с ИИ
+
+В репозитории лежит скилл для ИИ-инструментов (Claude Code, Codex и др.):
+`skills/verstka-vite-builder/SKILL.md` — как верстать макеты на этом сборщике
+(Pug/Sass/JS, ассеты, шрифты, спрайт, библиотеки, проверки сборки и pixel perfect).
+Короткая точка входа для других инструментов — `AGENTS.md` в корне.
+
+Глобальная установка в Claude Code (симлинк, чтобы не было двух копий):
+
+```bash
+ln -s "$(pwd)/skills/verstka-vite-builder" ~/.claude/skills/verstka-vite-builder
+```
+
+Скрипты скилла (запускаются из любой папки):
+
+```bash
+python3 skills/verstka-vite-builder/scripts/inventory.py <проект> --out <проект>/spec/inventory.json
+python3 skills/verstka-vite-builder/scripts/scaffold.py <папка-проекта>   # новый проект + Embla, FsLightbox, Inputmask
+python3 skills/verstka-vite-builder/scripts/fetch_libs.py <проект> --all --wire
+python3 skills/verstka-vite-builder/scripts/check_build.py <проект>       # после node build.mjs --project=<имя> --prod
+```
+
+Скилл универсальный: макет может быть из Figma (через MCP — есть скрипты
+pixel perfect), скриншотом или словесным описанием. Новый проект создаётся
+по структуре шаблона simple-template-for-html-layout-on-gulp-and-pug,
+доработанной под сборщик (mobile-first, слои `data/` и `mixins/`).

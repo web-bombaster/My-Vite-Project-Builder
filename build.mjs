@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { getProject } from './lib/config.mjs';
+import { getProject, config } from './lib/config.mjs';
 import { runDev } from './lib/dev.mjs';
 import { runProdBuild, clean } from './lib/prod.mjs';
 
@@ -34,6 +34,7 @@ if (hasFlag('help') || hasFlag('h')) {
   --host             слушать на 0.0.0.0
   --root=<dir>       папка с проектами (по умолчанию — родитель этой сборки)
   --no-precompress   не создавать .gz/.br рядом с ассетами
+  --no-webp          не конвертировать jpg/png в WebP
   --no-minify-html   не минифицировать HTML
 `);
 	process.exit(0);
@@ -46,6 +47,10 @@ if (!projectName) {
 
 const workspaceRoot = getOption('root') || undefined;
 const project = getProject(projectName, workspaceRoot);
+
+if (hasFlag('no-webp')) {
+	config.images.webp = false;
+}
 
 try {
 	if (hasFlag('clean') && !hasFlag('prod')) {
