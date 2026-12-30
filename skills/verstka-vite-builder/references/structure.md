@@ -48,6 +48,12 @@
       └─ components/
 ```
 
+### Нейминг классов
+
+- **Новый проект (стандарт скилла, `scaffold.py`) — БЭМ:** блок `hero`, элемент `hero__title`, модификатор `hero__title--accent` / `btn--ghost`; классы-утилиты (`.container`, `.visually-hidden`, `.h1`) отдельно. Селекторы по тегам в стилях блоков не используем.
+- **Существующий проект — его нейминг.** `inventory.py` → `naming` (`bem` / `plain`) и примеры классов в `profile`. В проекте без БЭМ (например, `.reviews-title` вместо `.reviews__title`) пиши так же, как рядом; не переименовывай существующие классы и не смешивай две системы в одном проекте.
+- **Заголовки** (`h1–h3`, `.h1–.h3`, заголовки карточек и секций) — с `text-wrap: balance;` (в базе `scaffold.py` уже у `.h1–.h3`; в эталоне `ivolga` — у `.h1` и `.h2`). Это убирает по одному «висячему» слову на последней строке; для длинных абзацев не применять.
+
 Создание нового проекта:
 
 ```bash
@@ -71,7 +77,7 @@ cd <сборщик> && node build.mjs --project=<имя>                        
 | README: `src/assets/libs` для библиотек | сборщик копирует `src/libs` | только `src/libs` |
 | README: `src/pug/bloks` | опечатка, папка `blocks` | `blocks` |
 | нет `data/`, `mixins/` | эталон `ivolga` использует для карточек/списков | добавлены |
-| desktop-first (`max-width: 992px`) | для новых проектов договорились mobile-first | база XS + `@include bp(...)` (`min-width`) |
+| desktop-first (`max-width: 992px`) | для новых проектов договорились mobile-first | база XS + `@media (min-width: …)` явными числами (без переменных/миксинов) |
 | `main-home.pug` подключает `./../../../src/pug/components/button.pug` | хрупкий путь | `include ../components/button` из блока |
 | `js/common.js` без `DOMContentLoaded` | ок; в `ivolga` инклюды внутри `DOMContentLoaded` | в scaffold — обёртка `DOMContentLoaded` как в `ivolga`; допустимы оба варианта, главное — единообразие в проекте |
 | `libs-includ.js` с `// include './../../dist/js/common.min.js'` | верно | оставлено |

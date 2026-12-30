@@ -184,7 +184,7 @@ Sass (пример mobile-first):
 .slider__slide { flex: 0 0 280px; min-width: 0; }   // ширина слайда из макета
 .slider__dots { display: flex; justify-content: center; gap: 8px; min-height: 8px; margin-top: 16px; }
 
-@include bp($bp-tablet) {
+@media (min-width: 768px) {
 	.slider__track {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));

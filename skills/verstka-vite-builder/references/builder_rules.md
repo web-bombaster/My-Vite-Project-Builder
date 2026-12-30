@@ -54,7 +54,7 @@ npm run dev -- --project=<имя>              # то же через npm-скр
 - Компилируется только `src/sass/main.scss` (путь зашит в `config.styles.src`). Партиалы с `_` подключаются через `@use` в `main.scss`; стили в `src/scss` сборщик не увидит.
 - Партиалы `blocks/_<блок>.scss`, `components/_<компонент>.scss`; `base/`: `_normalize`, `_fonts` (генерируется), `_vars`, `_mixins`, `_main`.
 - `@use 'vars' as *;` / `@use '../base/vars' as *;` в партиалах, если нужны переменные/миксины.
-- Медиазапросы: `@include bp($bp-m) { … }` из `_mixins.scss` или `@media (min-width: …)` числами. В новых проектах — mobile-first (база XS, `min-width`), в существующих — как в проекте (в `ivolga` desktop-first `max-width: 992 / 768 / 600`).
+- Медиазапросы: брейкпоинты пиши явными значениями — `@media (min-width: 992px) { … }`, без Sass-переменных и миксинов-обёрток. В новых проектах — mobile-first (база XS, `min-width`), в существующих — как в проекте (в `ivolga` desktop-first `max-width: 992 / 768 / 600`).
 - Сборщик сам делает: autoprefixer + `postcss-preset-env` (stage 3, nesting и т. п.), группировку одинаковых медиазапросов (`postcss-sort-media-queries`, порядок сохраняется), в prod — минификацию Lightning CSS. Префиксы руками не пиши.
 - `browserslist` — в `package.json` сборщика, не в проекте. Не дублируй его.
 - Dev: исходники Sass + sourcemap; prod: Sass → PostCSS → Lightning CSS; Lightning CSS может объединить правила, сократить значения и переписать `max-width` в range-синтаксис — визуально то же, но сравнивать prod-вид с dev нужно осознанно.

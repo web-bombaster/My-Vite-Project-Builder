@@ -180,22 +180,10 @@ script(src="js/scripts.min.js")
 \t--gutter: clamp(16px, 4vw, 30px);
 }
 
-// Брейкпоинты для @include bp(...). В медиазапросах работают только Sass-переменные.
-$bp-s: 620px;
-$bp-tablet: 768px;
-$bp-m: 992px;
-$bp-l: 1200px;
-$bp-xl: 1600px;
+// Брейкпоинты пишем явными значениями прямо в медиазапросах: @media (min-width: 992px) { … }
+// Стандарт макета (mobile-first: база XS + min-width): 620px, 768px, 992px, 1200px, 1600px
 """,
-    'src/sass/base/_mixins.scss': """@use 'vars' as *;
-
-// Mobile-first: база = XS, @include bp($bp-m) { … } меняет раскладку с 992px
-@mixin bp($min) {
-\t@media (min-width: $min) {
-\t\t@content;
-\t}
-}
-
+    'src/sass/base/_mixins.scss': """// Миксины без брейкпоинтов: разрешения пишем явно в @media
 @mixin hover {
 \t@media (hover: hover) {
 \t\t&:hover {
@@ -290,6 +278,13 @@ body.is-locked {
 \tfont-weight: 600;
 \tfont-size: clamp(20px, 1vw + 14px, 26px);
 \tline-height: 1.25;
+\ttext-wrap: balance;
+}
+
+h1,
+h2,
+h3 {
+\ttext-wrap: balance;
 }
 
 .sections-column {

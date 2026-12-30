@@ -11,7 +11,7 @@ description: Вёрстка макетов на сборщике verstka/vite (M
 
 ## Принципы
 
-- **Проект главнее скилла.** Существующие имена файлов, нейминг, `@use`/`@import`, медиазапросы, формат данных — из проекта (`mode: project`). Нет содержания — каркас `scaffold.py` (mobile-first).
+- **Проект главнее скилла.** Существующие имена файлов, нейминг, `@use`/`@import`, медиазапросы, формат данных — из проекта (`mode: project`). В новом проекте — каркас `scaffold.py`: mobile-first, классы по БЭМ (`block__element--modifier`), `_vars`/`_mixins`/`_normalize` в `base/`. В существующем проекте БЭМ не навязывай: держись его нейминга (`naming` в инвентаре).
 - **Сборщик не редактируем** (`build.mjs`, `lib/*`) без просьбы пользователя: он общий для всех проектов. Проект не должен получать `package.json`/`vite.config`.
 - **Сначала найти, потом писать.** До нового компонента/миксина/токена проверь существующие (`inventory.py` → `profile`, `cssVars`).
 - **Проверяет скрипт.** Сборка, `check_build.py`, `browser_checks.js`, `pp_diff`/`pp_summary`; скриншот — только для цвета/фото/иконок. «Готово» — только после чистой проверки или перечня объяснённых остатков.
@@ -52,7 +52,7 @@ description: Вёрстка макетов на сборщике verstka/vite (M
 ### 6. Код — снизу вверх
 Порядок: токены → `components` → `blocks` → ветка `pageType` в `pages/index.pug` → `@use` партиалов в `src/sass/main.scss` → JS.
 - Pug: `include ../blocks/<имя>`, `include ../mixins/…`, данные в `data/`. Общие блоки — вне веток `pageType`.
-- Sass: один блок = `blocks/_<имя>.scss` (+ `components/_<имя>.scss`), медиазапросы блока сразу после его правил. Новый проект — mobile-first (`@include bp($bp-m)`), существующий — как в нём (в `ivolga` desktop-first `max-width`). Таблица Figma→CSS — `references/css_rules.md`.
+- Sass: один блок = `blocks/_<имя>.scss` (+ `components/_<имя>.scss`), медиазапросы блока сразу после его правил. Новый проект — mobile-first, брейкпоинты явными числами в `@media (min-width: 992px)`, без переменных/миксинов; существующий — как в нём (в `ivolga` desktop-first `max-width`). Заголовки — с `text-wrap: balance`. Таблица Figma→CSS — `references/css_rules.md`.
 - JS: модуль `src/js/myscripts/<имя>.js`, подключение в `common.js` директивой `// include './myscripts/<имя>.js'` (никаких `import/export`, `//- include` не работает, пример `// include '…'` в комментарии сломает сборку). Шаблоны модалок, бургера, форм, слайдера Embla, FsLightbox, Inputmask — `references/js_patterns.md`.
 - **Оживляй компоненты в том же заходе**: вкладки, переключатели, выпадашки, сброс, бургер, модалки, формы, слайдеры. Нет данных — рабочее состояние без данных + в отчёт.
 
