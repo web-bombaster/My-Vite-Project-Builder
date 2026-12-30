@@ -37,7 +37,7 @@
    │  └─ LIBS.json                ← зафиксированные версии (коммитить)
    ├─ pug/
    │  ├─ pages/index.pug          ← страницы через pageType
-   │  ├─ blocks/                  ← head, header, footer, sourse, секции
+   │  ├─ blocks/                  ← head, header, footer, sourse, popup-form, video-modal, секции
    │  ├─ components/              ← button и др.
    │  ├─ data/                    ← данные миксинов
    │  └─ mixins/                  ← Pug-миксины
@@ -45,7 +45,7 @@
       ├─ main.scss                ← @use всех партиалов
       ├─ base/ (_normalize, _fonts, _vars, _mixins, _main)
       ├─ blocks/
-      └─ components/
+      └─ components/ (_button, _popup, _form)
 ```
 
 ### Нейминг классов
@@ -57,12 +57,14 @@
 Создание нового проекта:
 
 ```bash
-python3 <SKILL_DIR>/scripts/scaffold.py <корень-сборщика>/<имя>            # + скачает embla, fslightbox, inputmask
-python3 <SKILL_DIR>/scripts/scaffold.py <папка> --no-libs                  # без скачивания
+python3 <SKILL_DIR>/scripts/scaffold.py <корень-сборщика>/<имя>            # + попапы/формы + embla, fslightbox, inputmask
+python3 <SKILL_DIR>/scripts/scaffold.py <папка> --no-libs                  # без скачивания библиотек
+python3 <SKILL_DIR>/scripts/scaffold.py <папка> --no-popups                # без слоя попапов/форм
+python3 <SKILL_DIR>/scripts/add_popups.py <существующий проект>            # добавить слой попапов/форм в существующий
 cd <сборщик> && node build.mjs --project=<имя>                             # dev
 ```
 
-Скрипт не перезаписывает существующие файлы; лишнее из шаблона (ниже) не перенесено.
+Скрипт не перезаписывает существующие файлы; лишнее из шаблона (ниже) не перенесено. Слой попапов и форм (`blocks/popup-form.pug`, `blocks/video-modal.pug`, `components/_popup.scss`, `components/_form.scss`, `js/myscripts/popups.js`) создаётся по умолчанию; его конвенции — `references/popups.md`.
 
 ### Отличия шаблона (simple-template-for-html-layout-on-gulp-and-pug) и что с ними сделано
 
@@ -73,7 +75,7 @@ cd <сборщик> && node build.mjs --project=<имя>                        
 | `src/sass`, `main.scss`, партиалы `_` | соответствует сборщику | оставлено |
 | `_var pageType = 'home';` и ветки `if pageType` в `index.pug` | сборщик это поддерживает | оставлено; добавлен комментарий про новую страницу |
 | `src/sass/_mixins/_font-face.sass` (eot/woff/ttf) | устаревший миксин, шрифты генерирует сборщик | удалено |
-| `src/sass/_mixins/_mixins.scss` с `@use "./../vars"` и `vars.$font-size-default` | нет такого файла/переменной — @use упадёт | удалено; миксины `bp`, `hover`, `focus-ring` в `base/_mixins.scss` |
+| `src/sass/_mixins/_mixins.scss` с `@use "./../vars"` и `vars.$font-size-default` | нет такого файла/переменной — @use упадёт | удалено; миксины `hover`, `focus-ring` в `base/_mixins.scss` (брейкпоинты — явными числами в `@media`) |
 | README: `src/assets/libs` для библиотек | сборщик копирует `src/libs` | только `src/libs` |
 | README: `src/pug/bloks` | опечатка, папка `blocks` | `blocks` |
 | нет `data/`, `mixins/` | эталон `ivolga` использует для карточек/списков | добавлены |
@@ -87,7 +89,7 @@ cd <сборщик> && node build.mjs --project=<имя>                        
 ## 3. Эталоны и полезные приёмы
 
 - **`ivolga` — основной образец**: BEM, `blocks/components/data/mixins`, CSS-переменные в `base/_vars.scss` (`:root { --color-…; --font-family }`), Sass-миксин (`_mixins.scss`), `.container` (`max-width: calc(1312px + 30px*2)`), утилиты `.h1/.h2/.h3`, `.sections-column`, `.section-grid`, `.visually-hidden`, `.no-scroll`, `head.pug` + `sourse.pug` отдельными блоками, `title` в head, слайдеры Swiper (в новых проектах — Embla), `src/js/myscripts/*.js` через `// include` в `common.js` внутри `DOMContentLoaded`.
-- **`medvedi` — большой многостраничный проект на этом же сборщике**, полезные приёмы:
+- **`medvedi` — большой многостраничный проект на этом же сборщике**, полезные приёмы: слой попапов и форм обратной связи перенесён в скилл (`assets/popups/`, `references/popups.md` — `data-popup`, `data-form-*`, FetchIt, маска телефона);
   - `data/*.pug` и миксины подключаются в начале `index.pug` (`include ../data/site.pug`, `include ../mixins/icon.pug`) — доступны всем блокам;
   - карта мета `const pageMeta = { home: {title, desc}, … }` в `head.pug` по `pageType` — удобно для многих страниц;
   - отдельные модули `js/myscripts/*.js` с IIFE и `data-*` атрибутами, один `main.js` на интерактив;

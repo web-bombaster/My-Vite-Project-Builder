@@ -1,0 +1,6 @@
+//- Попап с видео. Открытие: button(data-popup="video", data-video="https://.../embed/...") — см. references/popups.md
+.video-modal(data-popup-id="video", aria-hidden="true")
+	.video-modal__overlay(data-popup-close)
+	.video-modal__dialog(role="dialog", aria-modal="true", aria-label="Видео")
+		button.video-modal__close(type="button", aria-label="Закрыть видео", data-popup-close) ×
+		iframe(data-video-frame, title="Видео", allow="autoplay; encrypted-media; picture-in-picture", allowfullscreen)

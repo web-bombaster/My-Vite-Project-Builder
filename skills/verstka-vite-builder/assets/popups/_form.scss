@@ -1,0 +1,237 @@
+// Формы обратной связи: поля, чекбокс, ошибки, экран успеха.
+// Работает и вне попапа: оберните форму и .form-success в .form-wrap (для состояния is-success).
+.form,
+.form-success {
+	--form-text: var(--color-text, #1a1a1a);
+	--form-muted: var(--color-gray, #666666);
+	--form-bg: var(--color-bg, #ffffff);
+	--form-border: var(--color-divider, #d9d9d9);
+	--form-accent: var(--color-accent, #f7941d);
+	--form-error: var(--color-error, #d64545);
+	--form-radius: var(--radius-sm, 8px);
+	--form-field-height: 48px;
+	--form-font-size: 15px;
+}
+
+.form {
+	display: grid;
+	gap: 14px;
+}
+
+.form__submit {
+	width: 100%;
+	margin-top: 4px;
+}
+
+.form__note {
+	margin: 0;
+	color: var(--form-muted);
+	font-size: 11px;
+	line-height: 1.45;
+	text-align: center;
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+}
+
+.field__label {
+	color: var(--form-text);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.field__control {
+	width: 100%;
+	min-height: var(--form-field-height);
+	padding: 12px 14px;
+	border: 1px solid var(--form-border);
+	border-radius: var(--form-radius);
+	background-color: var(--form-bg);
+	color: var(--form-text);
+	font: inherit;
+	font-size: var(--form-font-size);
+	line-height: 1.4;
+	outline: none;
+	transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+textarea.field__control {
+	min-height: 92px;
+	resize: vertical;
+}
+
+.field__control::placeholder {
+	color: var(--form-muted);
+	opacity: 0.7;
+}
+
+.field__control:focus-visible {
+	border-color: var(--form-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-accent) 18%, transparent);
+}
+
+.field__error {
+	display: none;
+	color: var(--form-error);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.field.is-invalid .field__error {
+	display: block;
+}
+
+.field.is-invalid .field__control {
+	border-color: var(--form-error);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-error) 12%, transparent);
+}
+
+.checkbox {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	color: var(--form-muted);
+	font-size: 12px;
+	line-height: 1.45;
+	cursor: pointer;
+}
+
+.checkbox__input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.checkbox__box {
+	position: relative;
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	margin-top: 1px;
+	border: 1px solid var(--form-border);
+	border-radius: 4px;
+	background-color: var(--form-bg);
+	transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.checkbox__input:checked + .checkbox__box {
+	border-color: var(--form-accent);
+	background-color: var(--form-accent);
+}
+
+.checkbox__input:checked + .checkbox__box::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 5px;
+	width: 5px;
+	height: 9px;
+	border: solid var(--form-bg);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+.checkbox__input:focus-visible + .checkbox__box {
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-accent) 20%, transparent);
+}
+
+.checkbox__content {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.checkbox a {
+	color: var(--form-accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.checkbox .field__error {
+	color: var(--form-error);
+	font-size: 12px;
+}
+
+.checkbox.is-invalid .checkbox__box {
+	border-color: var(--form-error);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-error) 12%, transparent);
+}
+
+.checkbox.is-invalid .field__error {
+	display: block;
+}
+
+.honeypot {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.form__error {
+	display: none;
+	padding: 10px 12px;
+	border-radius: var(--form-radius);
+	background-color: color-mix(in srgb, var(--form-error) 10%, transparent);
+	color: var(--form-error);
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.form__error.is-visible {
+	display: block;
+}
+
+.form-success {
+	display: none;
+	padding: 24px 0;
+	text-align: center;
+}
+
+.form-success__icon {
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+	margin: 0 auto 16px;
+	border-radius: 50%;
+	background-color: color-mix(in srgb, var(--form-accent) 15%, transparent);
+	color: var(--form-accent);
+	font-size: 28px;
+}
+
+.form-success strong {
+	display: block;
+	color: var(--form-text);
+	font-size: clamp(20px, 2vw, 24px);
+	line-height: 1.2;
+}
+
+.form-success p {
+	margin: 8px 0 0;
+	color: var(--form-muted);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+// Состояние «отправлено»: попап или .form-wrap вокруг формы и .form-success
+.popup.is-success .form[data-form],
+.form-wrap.is-success .form[data-form] {
+	display: none;
+}
+
+.popup.is-success .form-success,
+.form-wrap.is-success .form-success {
+	display: block;
+}

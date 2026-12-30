@@ -1,6 +1,6 @@
 # JS в проекте verstka/vite: подключение, шаблоны, библиотеки
 
-Содержание: 1. Куда писать и как подключать · 2. Шаблоны поведения · 3. Библиотеки (Embla, FsLightbox, Inputmask) · 4. Слайдер на Embla · 5. Подводные камни
+Содержание: 1. Куда писать и как подключать · 2. Шаблоны поведения · 3. Библиотеки (Embla, FsLightbox, Inputmask) · 4. Слайдер на Embla · 5. Подводные камни. Попапы и формы обратной связи — отдельный справочник `references/popups.md`
 
 ## 1. Куда писать и как подключать
 
@@ -24,58 +24,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
 ## 2. Шаблоны поведения
 
-Каркас шаблонов ниже — как в `figma-to-html` (`references/js_patterns.md` того скилла), но с учётом подключения через `common.js`. Классы `.is-locked`, `.modal`, `.is-error` оформи в Sass своего проекта/компонента.
+**Попапы, модалки, формы обратной связи** — готовый слой в `assets/popups/` (его создаёт `scaffold.py`, в существующем проекте добавляет `scripts/add_popups.py`): `blocks/popup-form.pug`, `blocks/video-modal.pug`, `components/_popup.scss`, `components/_form.scss`, `js/myscripts/popups.js`. Конвенции, вызов из кнопок, скрытые поля и FetchIt — `references/popups.md`. Ниже — только то, что не входит в этот слой.
 
-**Модалки** (разметка в `blocks/popup-form.pug` или `components/modal.pug`):
-
-```pug
-button(type="button", data-modal-open="callback") Заказать звонок
-.modal#modal-callback(hidden, role="dialog", aria-modal="true", aria-labelledby="callback-title")
-	.modal__overlay(data-modal-close)
-	.modal__content
-		button.modal__close(type="button", data-modal-close, aria-label="Закрыть") ×
-		h2#callback-title.modal__title Обратная связь
-		…
-```
+**Бургер / мобильное меню** (конвенция, с которой дружит ядро попапов: `.mobile-menu.is-open`, `[data-menu-close]`):
 
 ```js
-let lastFocus = null;
-const openModal = id => {
-	const m = document.getElementById('modal-' + id);
-	if (!m) return;
-	lastFocus = document.activeElement;
-	m.hidden = false;
+const menu = document.querySelector('.mobile-menu');
+const openBtn = document.querySelector('[data-menu-open]');
+const closeMenu = () => {
+	menu.classList.remove('is-open');
+	menu.setAttribute('aria-hidden', 'true');
+	openBtn.setAttribute('aria-expanded', 'false');
+	if (!document.querySelector('[data-popup-id].is-open')) document.body.classList.remove('is-locked');
+};
+openBtn.addEventListener('click', () => {
+	menu.classList.add('is-open');
+	menu.setAttribute('aria-hidden', 'false');
+	openBtn.setAttribute('aria-expanded', 'true');
 	document.body.classList.add('is-locked');
-	(m.querySelector('input, button, [tabindex]') || m).focus();
-};
-const closeModal = m => {
-	m.hidden = true;
-	if (!document.querySelector('.modal:not([hidden])')) document.body.classList.remove('is-locked');
-	if (lastFocus) lastFocus.focus();
-};
-document.addEventListener('click', e => {
-	const o = e.target.closest('[data-modal-open]');
-	if (o) { e.preventDefault(); openModal(o.dataset.modalOpen); return; }
-	const c = e.target.closest('[data-modal-close]');
-	if (c) { closeModal(c.closest('.modal')); return; }
-	if (e.target.classList.contains('modal')) closeModal(e.target);
 });
-document.addEventListener('keydown', e => {
-	if (e.key === 'Escape') document.querySelectorAll('.modal:not([hidden])').forEach(closeModal);
-});
+menu.querySelectorAll('[data-menu-close]').forEach(el => el.addEventListener('click', closeMenu));
 ```
 
-**Бургер / мобильное меню:**
-
-```js
-document.querySelectorAll('.burger').forEach(b => b.addEventListener('click', () => {
-	const on = b.getAttribute('aria-expanded') !== 'true';
-	b.setAttribute('aria-expanded', String(on));
-	const target = document.getElementById(b.getAttribute('aria-controls'));
-	if (target) target.hidden = !on;
-	document.body.classList.toggle('is-locked', on);
-}));
-```
+При открытии попапа ядро само нажимает `[data-menu-close]` внутри открытого `.mobile-menu.is-open` (или снимает класс, если кнопки нет), поэтому меню и попап не остаются открытыми одновременно, а `body.is-locked` держится, пока открыт хотя бы один из них.
 
 **Вкладки / переключатели:** кнопки с `role="tab"`/`aria-selected` или `aria-pressed`, панели скрываются атрибутом `hidden`; повторный клик по пилюле-фильтру снимает выбор. Состояние «выбрана одна» держи в JS (сними active с соседей).
 
@@ -83,29 +54,8 @@ document.querySelectorAll('.burger').forEach(b => b.addEventListener('click', ()
 
 **Квиз:** шаги — `[data-step]` внутри формы, все кроме первого `hidden`. Кнопки `[data-next]`/`[data-prev]`, проверка обязательного выбора на шаге, счётчик шагов, на последнем шаге — `type="submit"`.
 
-**Формы:**
-
-```js
-document.querySelectorAll('form[data-form]').forEach(f => f.addEventListener('submit', e => {
-	e.preventDefault();
-	let ok = true;
-	f.querySelectorAll('[required]').forEach(x => {
-		const bad = x.type === 'checkbox' ? !x.checked
-			: x.type === 'tel' ? x.value.replace(/\D/g, '').length < 11
-			: !x.value.trim();
-		x.classList.toggle('is-error', bad);
-		if (bad) ok = false;
-	});
-	if (!ok) return;
-	// TODO разработчикам: fetch(f.action, { method: 'POST', body: new FormData(f) })
-	f.reset();
-	const modal = f.closest('.modal');
-	if (modal) modal.hidden = true;
-	openModal('success');
-}));
-```
-
-- Маска телефона: Inputmask (`references/js_patterns.md` → «Библиотеки»), но не требуй её наличия — если скрипта нет, оставь простую нормализацию из шаблона `figma-to-html`.
+- Маска телефона: в слое попапов уже есть маска для любых `input[type="tel"][data-phone-mask]` (авто-`+7`, вставка/удаление в середине, сохранение каретки). Inputmask 5 — если нужна маска сложнее; не требуй её наличия, проверяй `typeof Inputmask !== 'undefined'`.
+- Валидация форм в слое — серверная (FetchIt/FormIt, `novalidate`); клиентской валидации в стартере нет намеренно. Для обычной формы без бэкенда поведение пишет проект.
 - Данных, которых нет в макете (адрес отправки, варианты выпадашки, календарь), не выдумывай: оставь рабочее состояние и вынеси в отчёт «требует согласования».
 
 ## 3. Библиотеки
@@ -144,15 +94,15 @@ a.gallery__link(href="assets/images/photo-1.jpg", data-fslightbox="gallery")
 
 Если галерея строится динамически (JS/фильтры), после вставки элементов вызови `refreshFsLightbox()`.
 
-**Inputmask** (в `ivolga` был отдельный модуль `myscripts/inputmask.js`):
+**Inputmask** — опционально, если нужна маска сложнее встроенной (`popups.js` уже маскирует `[data-phone-mask]`):
 
 ```js
-document.querySelectorAll('input[type="tel"], [data-phone-mask]').forEach(input => {
-	Inputmask('+7 (999) 999-99-99').mask(input);
-});
+if (typeof Inputmask !== 'undefined') {
+	document.querySelectorAll('[data-inputmask]').forEach(input => {
+		Inputmask(input.dataset.inputmask || '+7 (999) 999-99-99').mask(input);
+	});
+}
 ```
-
-Проверь, что `Inputmask` определён (`typeof Inputmask !== 'undefined'`), иначе оставь fallback-форматирование.
 
 ## 4. Слайдер на Embla
 

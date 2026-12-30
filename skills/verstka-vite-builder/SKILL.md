@@ -1,6 +1,6 @@
 ---
 name: verstka-vite-builder
-description: Вёрстка макетов на сборщике verstka/vite (My-Vite-Project-Builder, Pug + Sass + Vite). Учит ИИ работать со сборщиком и проектом — структура src/pug (blocks, components, data, mixins, pages) и src/sass, страницы через pageType в pages/index.pug, JS через `// include`, WebP/хеши/rev-manifest, SVG-спрайт, автогенерация @font-face, библиотеки в src/libs (Embla, FsLightbox, Inputmask), mobile-first, скрипты проверки сборки и pixel perfect. Используй всегда, когда нужно «сверстать на vite-сборщике», «сделать страницу/секцию/блок по макету» в проекте с `src/pug/pages/index.pug` и рядом сборщик `vite/` (build.mjs, lib/config.mjs), «создать новый проект под сборщик», «скачать библиотеки в проект», «проверить сборку на билдере», даже если слово «vite» не прозвучало. Макет — Figma (MCP), скриншот или словесное описание. Для Gulp-билдера — figma-to-gulp, статики без сборки — figma-to-html, React/Next — figma-to-react.
+description: Вёрстка макетов на сборщике verstka/vite (My-Vite-Project-Builder, Pug + Sass + Vite). Учит ИИ работать со сборщиком и проектом — структура src/pug (blocks, components, data, mixins, pages) и src/sass, страницы через pageType в pages/index.pug, JS через `// include`, WebP/хеши/rev-manifest, SVG-спрайт, автогенерация @font-face, библиотеки в src/libs (Embla, FsLightbox, Inputmask), mobile-first, скрипты проверки сборки и pixel perfect. Используй всегда, когда нужно «сверстать на vite-сборщике», «сделать страницу/секцию/блок по макету» в проекте с `src/pug/pages/index.pug` и рядом сборщик `vite/` (build.mjs, lib/config.mjs), «создать новый проект под сборщик», «скачать библиотеки в проект», «проверить сборку на билдере», даже если слово «vite» не прозвучало. Макет — Figma (MCP), скриншот или словесное описание. Есть готовый слой попапов и форм обратной связи (data-popup/data-form-*, FetchIt, маска телефона). Для Gulp-билдера — figma-to-gulp, статики без сборки — figma-to-html, React/Next — figma-to-react.
 ---
 
 # Вёрстка на verstka/vite (My-Vite-Project-Builder)
@@ -27,7 +27,7 @@ description: Вёрстка макетов на сборщике verstka/vite (M
    - `rootMatches: false` — запускай с `--root=<папка с проектами>` (или объясни пользователю).
    - `installed: false` — попроси/выполни `npm install` в `<BUILDER>` (после согласия).
 3. Прочитай `references/builder_rules.md` (как устроен сборщик, ловушки) и `references/structure.md` (слои, стандарт, дерево решений).
-4. **Пустой проект** → `python3 <SKILL_DIR>/scripts/scaffold.py <PROJECT>` (структура шаблона, доработанная под сборщик, mobile-first; по умолчанию скачает Embla, FsLightbox, Inputmask). Существующий — подражай ему, открой 2–3 блока целиком.
+4. **Пустой проект** → `python3 <SKILL_DIR>/scripts/scaffold.py <PROJECT>` (структура шаблона, доработанная под сборщик, mobile-first; по умолчанию создаёт слой попапов/форм из `assets/popups/` — отключается `--no-popups`, и скачивает Embla, FsLightbox, Inputmask — отключается `--no-libs`). Существующий — подражай ему, открой 2–3 блока целиком; нужен слой попапов/форм — `python3 <SKILL_DIR>/scripts/add_popups.py <PROJECT>` (файлы не перезаписывает, подключения добавляет, конвенции — `references/popups.md`).
 
 ### 1. Вход и скоуп
 Макет: ссылка Figma (fileKey, страница с брейкпоинтами, «Состояния»/UI Kit), скриншоты или описание. Скоуп: новая страница (новая ветка `if pageType === '…'` в `pages/index.pug`), секция в существующей, компонент. Без Dev-файла промежуточные ширины достраиваются по `references/css_rules.md`.
@@ -53,7 +53,7 @@ description: Вёрстка макетов на сборщике verstka/vite (M
 Порядок: токены → `components` → `blocks` → ветка `pageType` в `pages/index.pug` → `@use` партиалов в `src/sass/main.scss` → JS.
 - Pug: `include ../blocks/<имя>`, `include ../mixins/…`, данные в `data/`. Общие блоки — вне веток `pageType`.
 - Sass: один блок = `blocks/_<имя>.scss` (+ `components/_<имя>.scss`), медиазапросы блока сразу после его правил. Новый проект — mobile-first, брейкпоинты явными числами в `@media (min-width: 992px)`, без переменных/миксинов; существующий — как в нём (в `ivolga` desktop-first `max-width`). Заголовки — с `text-wrap: balance`. Таблица Figma→CSS — `references/css_rules.md`.
-- JS: модуль `src/js/myscripts/<имя>.js`, подключение в `common.js` директивой `// include './myscripts/<имя>.js'` (никаких `import/export`, `//- include` не работает, пример `// include '…'` в комментарии сломает сборку). Шаблоны модалок, бургера, форм, слайдера Embla, FsLightbox, Inputmask — `references/js_patterns.md`.
+- JS: модуль `src/js/myscripts/<имя>.js`, подключение в `common.js` директивой `// include './myscripts/<имя>.js'` (никаких `import/export`, `//- include` не работает, пример `// include '…'` в комментарии сломает сборку). Попапы и формы обратной связи — готовый слой `assets/popups/` (`blocks/popup-form.pug`, `blocks/video-modal.pug`, `components/_popup.scss`, `components/_form.scss`, `js/myscripts/popups.js`), см. `references/popups.md`; ядро не переписывай, подключай фичи через `popup:open`/`popup:close`. Остальное (меню, вкладки, Embla, FsLightbox, Inputmask) — `references/js_patterns.md`.
 - **Оживляй компоненты в том же заходе**: вкладки, переключатели, выпадашки, сброс, бургер, модалки, формы, слайдеры. Нет данных — рабочее состояние без данных + в отчёт.
 
 ### 7. Проверка
@@ -75,6 +75,8 @@ description: Вёрстка макетов на сборщике verstka/vite (M
 - `references/builder_rules.md` — запуск, Pug/Sass/JS/картинки/спрайт/шрифты/библиотеки, dev vs prod, ловушки.
 - `references/structure.md` — слои, стандарт из шаблона, отличия шаблона, подражание проекту, дерево решений, антипаттерны.
 - `references/css_rules.md` — таблица Figma→CSS/Sass, сетка и брейкпоинты, типовые блоки, частые ошибки.
-- `references/js_patterns.md` — подключение модулей, модалки, бургер, формы, квиз, Embla, FsLightbox, Inputmask.
+- `references/popups.md` — слой «попапы + формы»: разметка, триггеры `data-popup`/`data-form-*`, скрытые поля, события, второй попап, стили и токены, интеграция FetchIt/FormIt.
+- `references/js_patterns.md` — подключение модулей, меню, вкладки, квиз, Embla, FsLightbox, Inputmask.
 - `references/verification.md` — `check_build`, браузер, pixel perfect, prod против dev, отчёт.
-- `scripts/inventory.py`, `scaffold.py`, `fetch_libs.py`, `check_build.py`; pixel perfect: `export_tokens.js`, `export_spec.js`, `export_geom.js`, `save_geom.py`, `pp_diff.js`, `pp_all.js`, `pp_summary.py`, `pp_runner.py`, `browser_checks.js`.
+- `assets/popups/` — исходники слоя попапов и форм (копирует `scaffold.py` / `add_popups.py`).
+- `scripts/inventory.py`, `scaffold.py`, `add_popups.py`, `fetch_libs.py`, `check_build.py`; pixel perfect: `export_tokens.js`, `export_spec.js`, `export_geom.js`, `save_geom.py`, `pp_diff.js`, `pp_all.js`, `pp_summary.py`, `pp_runner.py`, `browser_checks.js`.

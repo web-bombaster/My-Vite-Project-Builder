@@ -2,12 +2,16 @@
 """Создаёт новый проект под сборщик verstka/vite по стандарту шаблона
 web-bombaster/simple-template-for-html-layout-on-gulp-and-pug, доработанному под сборщик и эталон ivolga.
 
-  python3 scaffold.py <папка проекта> [--name <имя>] [--libs embla,fslightbox,inputmask | --no-libs]
+  python3 scaffold.py <папка проекта> [--libs embla,fslightbox,inputmask | --no-libs] [--no-popups]
 
 Папка проекта должна лежать рядом с папкой сборщика `vite` (или внутри --root сборщика):
 корень сборщика — родитель папки vite. Существующие файлы не перезаписываются.
-По умолчанию скачивает свежие библиотеки (fetch_libs.py --wire): embla, fslightbox, inputmask;
---no-libs пропускает скачивание (тогда script-теги останутся закомментированными).
+По умолчанию:
+  - создаёт слой «попапы + формы обратной связи» из assets/popups/
+    (blocks/popup-form.pug, blocks/video-modal.pug, components/_popup.scss, components/_form.scss,
+    js/myscripts/popups.js) и подключает его; отключается флагом --no-popups;
+  - скачивает свежие библиотеки (fetch_libs.py --wire): embla, fslightbox, inputmask;
+    --no-libs пропускает скачивание (тогда script-теги останутся закомментированными).
 Отличия от gulp-шаблона: mobile-first база, слои data/ и mixins/, убраны устаревшие
 _font-face.sass и _mixins/_mixins.scss (ломался @use vars), пути libs — src/libs (как в сборщике).
 """
@@ -37,8 +41,51 @@ html(lang="ru-RU")
 \t\t//- \t\tinclude ../blocks/about
 
 \t\tinclude ../blocks/footer
-\t\tinclude ../blocks/sourse
+{popups}\t\tinclude ../blocks/sourse
 """
+
+POPUPS_PUG = "\t\tinclude ../blocks/popup-form\n\t\tinclude ../blocks/video-modal\n"
+
+HEADER_TEMPLATE = """header.header
+\t.container.header__inner
+\t\ta.header__logo(href="index.html") Логотип
+\t\tnav.header__nav(aria-label="Основная навигация")
+\t\t\ta.header__link(href="index.html") Главная
+{cta}"""
+
+HEADER_CTA = "\t\tbutton.btn.header__cta(type=\"button\", data-popup=\"form\", data-form-topic=\"Заявка из шапки\", data-form-source=\"header\", data-form-button=\"header-cta\") Заказать звонок\n"
+
+COMMON_TEMPLATE = """document.addEventListener("DOMContentLoaded", function () {
+\t// Модули из src/js/myscripts подключаются директивой include (синтаксис — references/js_patterns.md)
+{modules}});
+"""
+
+COMMON_MODULES = "\t// include './myscripts/popups.js'\n"
+
+MAIN_SCSS_TEMPLATE = """// Базовые стили
+@use "base/normalize";
+@use "base/fonts";
+@use "base/vars";
+@use "base/mixins";
+@use "base/main";
+
+// Блоки
+@use "blocks/header";
+@use "blocks/footer";
+
+// Компоненты
+@use "components/button";
+{components}"""
+
+POPUPS_SCSS = '@use "components/popup";\n@use "components/form";\n'
+
+POPUPS_ASSETS = {
+    'src/pug/blocks/popup-form.pug': 'popup-form.pug',
+    'src/pug/blocks/video-modal.pug': 'video-modal.pug',
+    'src/sass/components/_popup.scss': '_popup.scss',
+    'src/sass/components/_form.scss': '_form.scss',
+    'src/js/myscripts/popups.js': 'popups.js',
+}
 
 FILES = {
     '.gitignore': ".DS_Store\n.vscode\n*.log\n",
@@ -54,12 +101,7 @@ head
 \ttitle= titles[pageType] || 'Главная'
 \tlink(href="css/main.min.css", rel="stylesheet")
 """,
-    'src/pug/blocks/header.pug': """header.header
-\t.container.header__inner
-\t\ta.header__logo(href="index.html") Логотип
-\t\tnav.header__nav(aria-label="Основная навигация")
-\t\t\ta.header__link(href="index.html") Главная
-""",
+    'src/pug/blocks/header.pug': None,
     'src/pug/blocks/footer.pug': """footer.footer
 \t.container.footer__inner
 \t\tp.footer__copy © 2026 Все права защищены.
@@ -77,10 +119,7 @@ script(src="js/scripts.min.js")
     'src/pug/components/.gitkeep': '',
     'src/pug/data/.gitkeep': '',
     'src/pug/mixins/.gitkeep': '',
-    'src/js/common.js': """document.addEventListener("DOMContentLoaded", function () {
-\t// Модули из src/js/myscripts подключаются директивой include (синтаксис — references/js_patterns.md)
-});
-""",
+    'src/js/common.js': None,
     'src/js/myscripts/.gitkeep': '',
     'src/libs/libs-includ.js': """// include './../../dist/js/common.min.js'
 // Библиотеки, которые нужно склеить в scripts.min.js, подключайте директивой include из src/libs/...
@@ -90,20 +129,7 @@ script(src="js/scripts.min.js")
     'src/assets/fonts/.gitkeep': '',
     'src/assets/icons/.gitkeep': '',
     'src/assets/images/.gitkeep': '',
-    'src/sass/main.scss': """// Базовые стили
-@use "base/normalize";
-@use "base/fonts";
-@use "base/vars";
-@use "base/mixins";
-@use "base/main";
-
-// Блоки
-@use "blocks/header";
-@use "blocks/footer";
-
-// Компоненты
-@use "components/button";
-""",
+    'src/sass/main.scss': None,
     'src/sass/base/_fonts.scss': "// Генерируется сборщиком из src/assets/fonts/*.woff2 — руками не править\n",
     'src/sass/base/_normalize.scss': """// Сброс стилей браузера. Правила с селекторами атрибутов/псевдоклассов оборачивай в :where()
 // (нулевая специфичность), чтобы не перебивать классы блоков.
@@ -173,11 +199,15 @@ script(src="js/scripts.min.js")
 \t--color-gray: #666666;
 \t--color-light-gray: #f7f7f7;
 \t--color-divider: #e6e6e6;
+\t--color-error: #d64545;
 \t// Шрифт
 \t--font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 \t// Сетка
 \t--container: 1312px;
 \t--gutter: clamp(16px, 4vw, 30px);
+\t// Радиусы
+\t--radius: 16px;
+\t--radius-sm: 8px;
 }
 
 // Брейкпоинты пишем явными значениями прямо в медиазапросах: @media (min-width: 992px) { … }
@@ -375,8 +405,20 @@ def main():
         libs = None
     if '--libs' in argv:
         libs = argv[argv.index('--libs') + 1]
+    with_popups = '--no-popups' not in argv
+
+    files = dict(FILES)
+    files['src/pug/pages/index.pug'] = INDEX_TEMPLATE.replace('{popups}', POPUPS_PUG if with_popups else '')
+    files['src/pug/blocks/header.pug'] = HEADER_TEMPLATE.replace('{cta}', HEADER_CTA if with_popups else '')
+    files['src/js/common.js'] = COMMON_TEMPLATE.replace('{modules}', COMMON_MODULES if with_popups else '')
+    files['src/sass/main.scss'] = MAIN_SCSS_TEMPLATE.replace('{components}', POPUPS_SCSS if with_popups else '')
+    if with_popups:
+        assets_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'popups')
+        for dest, src_name in POPUPS_ASSETS.items():
+            files[dest] = open(os.path.join(assets_dir, src_name), encoding='utf-8').read()
+
     created = []
-    for rel, text in FILES.items():
+    for rel, text in files.items():
         if write(os.path.join(project, rel), text):
             created.append(rel)
     print('OK: создано %d файлов в %s' % (len(created), project))

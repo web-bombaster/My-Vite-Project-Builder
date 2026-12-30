@@ -606,4 +606,7 @@ python3 skills/verstka-vite-builder/scripts/check_build.py <проект>       
 Скилл универсальный: макет может быть из Figma (через MCP — есть скрипты
 pixel perfect), скриншотом или словесным описанием. Новый проект создаётся
 по структуре шаблона simple-template-for-html-layout-on-gulp-and-pug,
-доработанной под сборщик (mobile-first, слои `data/` и `mixins/`).
+доработанной под сборщик (mobile-first, слои `data/` и `mixins/`), и получает
+стартовый слой «попапы + формы обратной связи» (`data-popup`, `data-form-*`,
+FetchIt, маска телефона; отключается `--no-popups`). В существующий проект
+слой добавляется скриптом `add_popups.py`.

@@ -1,0 +1,206 @@
+// Попапы и модальное видео. Стили формы — в components/_form.scss (переиспользуются вне попапа).
+.popup,
+.video-modal {
+	--popup-overlay: rgb(5 8 15 / 0.72);
+	--popup-bg: var(--color-bg, #ffffff);
+	--popup-text: var(--color-text, #1a1a1a);
+	--popup-muted: var(--color-gray, #666666);
+	--popup-border: var(--color-divider, #e6e6e6);
+	--popup-accent: var(--color-accent, #f7941d);
+	--popup-radius: var(--radius, 16px);
+	--popup-shadow: 0 40px 120px rgb(0 0 0 / 0.45);
+	--popup-z: 120;
+	--popup-transition: 0.25s;
+	position: fixed;
+	inset: 0;
+	z-index: var(--popup-z);
+	display: grid;
+	opacity: 0;
+	visibility: hidden;
+	// закрытие: opacity уходит, visibility скрывается после задержки; открытие — сразу видимо
+	transition: opacity var(--popup-transition), visibility 0s linear var(--popup-transition);
+}
+
+.popup {
+	align-items: end;
+	padding: 0;
+}
+
+.popup.is-open,
+.video-modal.is-open {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity var(--popup-transition), visibility 0s;
+}
+
+.popup__overlay,
+.video-modal__overlay {
+	position: absolute;
+	inset: 0;
+	background-color: var(--popup-overlay);
+	backdrop-filter: blur(6px);
+}
+
+.popup__dialog {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	width: 100%;
+	max-height: 94dvh;
+	overflow: hidden;
+	border-radius: var(--popup-radius) var(--popup-radius) 0 0;
+	background-color: var(--popup-bg);
+	color: var(--popup-text);
+	box-shadow: var(--popup-shadow);
+}
+
+.popup__close {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border: 1px solid var(--popup-border);
+	border-radius: 50%;
+	background-color: var(--popup-bg);
+	color: var(--popup-text);
+	font-size: 20px;
+	line-height: 1;
+	cursor: pointer;
+	transition: color 0.2s, border-color 0.2s;
+}
+
+.popup__close:hover,
+.popup__close:focus-visible {
+	border-color: var(--popup-accent);
+	color: var(--popup-accent);
+}
+
+.popup__body {
+	padding: 28px 22px 24px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--popup-text) 25%, transparent) transparent;
+}
+
+.popup__body::-webkit-scrollbar {
+	width: 6px;
+}
+
+.popup__body::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.popup__body::-webkit-scrollbar-thumb {
+	border-radius: 999px;
+	background-color: color-mix(in srgb, var(--popup-text) 22%, transparent);
+}
+
+.popup__body::-webkit-scrollbar-thumb:hover {
+	background-color: color-mix(in srgb, var(--popup-text) 38%, transparent);
+}
+
+.popup__title {
+	margin: 0 44px 0 0;
+	color: var(--popup-text);
+	font-size: clamp(24px, 2.5vw, 32px);
+	font-weight: 600;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.popup__descr {
+	margin: 10px 0 20px;
+	color: var(--popup-muted);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.popup.is-success .popup__descr {
+	display: none;
+}
+
+@media (min-width: 768px) {
+	.popup {
+		align-items: center;
+		justify-items: center;
+		padding: 24px;
+	}
+
+	.popup__dialog {
+		width: min(560px, 100%);
+		max-height: min(92dvh, 760px);
+		border-radius: var(--popup-radius);
+	}
+
+	.popup__body {
+		padding: 34px 34px 30px;
+	}
+}
+
+// Второй попап — модальное видео (пример расширения слоя)
+.video-modal {
+	z-index: calc(var(--popup-z) + 20);
+	place-items: center;
+	padding: 16px;
+}
+
+.video-modal__overlay {
+	background-color: rgb(5 8 15 / 0.86);
+	backdrop-filter: blur(8px);
+}
+
+.video-modal__dialog {
+	position: relative;
+	z-index: 1;
+	width: min(1040px, 100%);
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: var(--popup-radius);
+	background-color: #000000;
+	box-shadow: var(--popup-shadow);
+}
+
+.video-modal__dialog iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.video-modal__close {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border: 1px solid rgb(255 255 255 / 0.35);
+	border-radius: 50%;
+	background-color: rgb(0 0 0 / 0.45);
+	color: #ffffff;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+@media (min-width: 768px) {
+	.video-modal__close {
+		top: -52px;
+		right: 0;
+		background-color: transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popup,
+	.video-modal {
+		transition: none;
+	}
+}
